@@ -1,0 +1,19 @@
+{
+  "name": "downstream-service",
+  "version": "1.0.0",
+  "description": "Downstream service called by the main app, used to show distributed tracing",
+  "main": "src/server.js",
+  "private": true,
+  "scripts": {
+    "start": "node --require ./src/tracing.js src/server.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@opentelemetry/api": "^1.10.0",
+    "@opentelemetry/auto-instrumentations-node": "^0.84.1",
+    "@opentelemetry/sdk-node": "^0.302.0",
+    "express": "^4.22.3"
+  }
+}

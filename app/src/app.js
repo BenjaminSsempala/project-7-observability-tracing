@@ -83,13 +83,36 @@ app.get('/health', (req, res) => {
   res.json({ status: 'ok' });
 });
 
-app.get('/add/:a/:b', (req, res) => {
+// Base URL of the downstream service; compose sets it to http://downstream-service:4000.
+const DOWNSTREAM_URL = process.env.DOWNSTREAM_URL || 'http://localhost:4000';
+// Give up on the downstream call after this long instead of hanging the request.
+const DOWNSTREAM_TIMEOUT_MS = 2000;
+
+app.get('/add/:a/:b', async (req, res) => {
   const a = Number(req.params.a);
   const b = Number(req.params.b);
   if (!Number.isInteger(a) || !Number.isInteger(b)) {
     return res.status(400).json({ error: 'a and b must be integers' });
   }
-  res.json({ result: a + b });
+  const result = a + b;
+  try {
+    const response = await fetch(`${DOWNSTREAM_URL}/describe/${result}`, {
+      signal: AbortSignal.timeout(DOWNSTREAM_TIMEOUT_MS),
+    });
+    if (response.status === 400) {
+      // The downstream service rejected the number: the user's input is the problem.
+      return res.status(400).json({ error: 'result is out of range' });
+    }
+    if (!response.ok) {
+      throw new Error(`downstream-service returned ${response.status}`);
+    }
+    const facts = await response.json();
+    res.json({ result, even: facts.even, prime: facts.prime });
+  } catch (err) {
+    // Downstream down, slow or failing: report a bad gateway (counts as a 5xx error).
+    console.error(`downstream call failed: ${err.message}`);
+    res.status(502).json({ error: 'downstream service unavailable' });
+  }
 });
 
 module.exports = app;

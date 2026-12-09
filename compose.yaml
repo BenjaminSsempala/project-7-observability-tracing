@@ -1,0 +1,29 @@
+services:
+  app:
+    build: ./app
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      OTEL_SERVICE_NAME: project7-app
+      # console until Jaeger is added in step 4
+      OTEL_TRACES_EXPORTER: ${OTEL_TRACES_EXPORTER:-console}
+      OTEL_METRICS_EXPORTER: none
+      OTEL_LOGS_EXPORTER: none
+      OTEL_NODE_RESOURCE_DETECTORS: env,host,os
+      # where the app calls the downstream service (compose service name = hostname)
+      DOWNSTREAM_URL: http://downstream-service:4000
+    depends_on:
+      downstream-service:
+        condition: service_healthy
+    restart: unless-stopped
+
+  downstream-service:
+    build: ./downstream-service
+    # no ports: only reachable by the app on the compose network
+    environment:
+      OTEL_SERVICE_NAME: downstream-service
+      OTEL_TRACES_EXPORTER: ${OTEL_TRACES_EXPORTER:-console}
+      OTEL_METRICS_EXPORTER: none
+      OTEL_LOGS_EXPORTER: none
+      OTEL_NODE_RESOURCE_DETECTORS: env,host,os
+    restart: unless-stopped

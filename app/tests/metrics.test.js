@@ -8,12 +8,19 @@ describe('application metrics', () => {
     originalTestRouteSetting = process.env.ENABLE_TEST_ERROR_ROUTE;
     delete process.env.ENABLE_TEST_ERROR_ROUTE;
     jest.resetModules();
+    // Stand-in for the downstream service so /add works without it running.
+    jest.spyOn(global, 'fetch').mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ even: false, prime: true }),
+    });
     app = require('../src/app');
     // The error endpoint exists only in this test process.
     app.get('/test-error', (req, res) => res.status(500).end());
   });
 
   afterEach(() => {
+    jest.restoreAllMocks();
     if (originalTestRouteSetting === undefined) delete process.env.ENABLE_TEST_ERROR_ROUTE;
     else process.env.ENABLE_TEST_ERROR_ROUTE = originalTestRouteSetting;
   });
